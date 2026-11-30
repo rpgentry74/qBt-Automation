@@ -1,0 +1,115 @@
+; qBittorrent Automation | single authoritative configuration
+; Copy to config.ini and run: chmod 600 config.ini
+; Do not put config.ini into source control. Changes take effect next run.
+
+[services]
+; Shared HTTP request timeout for qBittorrent, Sonarr, Radarr and the tracker client
+timeout_seconds = 20
+
+[qbittorrent]
+url = http://127.0.0.1:8081
+username = YOUR_QBIT_USERNAME
+password = YOUR_QBIT_PASSWORD
+
+[sonarr]
+url = http://127.0.0.1:8989
+apikey = YOUR_SONARR_API_KEY
+
+[radarr]
+url = http://127.0.0.1:7878
+apikey = YOUR_RADARR_API_KEY
+
+[tracker]
+; Reference settings for the optional deleted-release notification worker.
+username = YOUR_TRACKER_USERNAME
+password = YOUR_TRACKER_PASSWORD
+notifications_url = https://tracker.example.org/profile/YOUR_TRACKER_USERNAME/notifications
+; Optional override; defaults to https://<notifications-host>/user/account/login/
+login_url =
+session_file = state/tracker_session.cookies
+
+[categories]
+; Patterns cover disk-specific categories.
+; Each category should match exactly one application, not both.
+sonarr = tv_*, anime_tv_*
+radarr = movies_*, anime_movies_*
+
+[torrent_file_blocker]
+enabled = true
+; Covers TV, movies, and anime using one policy.
+; To inspect TV only, set: checked_categories = tv_*
+checked_categories = tv_*, anime_tv_*, movies_*, anime_movies_*
+blocked_extensions = .iso, .img, .bin, .nrg, .dmg, .scr, .exe, .zipx, .lnk
+blocked_directories = bdmv, video_ts
+ignored_filenames = rarbg_do_not_mirror.exe
+; Unblocked, but unexpected types are logged as warnings.
+expected_extensions = .mkv, .mp4, .avi, .m4v, .ts, .m2ts, .wmv, .mov, .webm, .srt, .ass, .ssa, .sub, .idx, .sup, .vtt, .nfo, .txt, .jpg, .jpeg, .png, .sfv, .md5, .rar
+; Add .rar to blocked_extensions to reject RAR releases before extraction.
+; Classic multipart .r00/.r01 parts are also rejected when .rar is blocked.
+category_wait_seconds = 30
+category_poll_seconds = 2
+metadata_retry_gaps = 2, 4, 8, 16, 32, 64
+blocklist_enabled = true
+blocklist_before_delete = true
+blocklist_attempts = 5
+blocklist_add_jitter = true
+blocklist_retry_budget_seconds = 30
+delete_if_blocklist_fails = true
+
+[torrent_tagger_seeder]
+enabled = true
+anime_categories = anime_tv_*, anime_movies_*
+force_private_tracker = true
+private_tracker_domains = tracker.example.org
+tag_tv = TV
+tag_movies = Movies
+tag_anime = Anime
+tag_checked = 1a-Checked
+tag_private_tracker = Private Tracker
+tag_public = Public Tracker
+
+[rar_extractor]
+; Set enabled=false until 7z or unrar is installed.
+enabled = true
+; auto prefers 7z, then unrar. Source RAR files are NEVER deleted.
+utility = auto
+; For exceptionally large archives, increase this limit in seconds.
+timeout_seconds = 7200
+
+[deleted_releases]
+; Example private-tracker deletion-notice remediation worker (disabled by default).
+; Enable only after adapting common/tracker.py and workers/deleted_releases.py
+; to match your tracker's login flow and notification HTML table.
+enabled = false
+check_interval_hours = 24
+verify_delay_seconds = 5
+; Optional: path to a legacy bridge state JSON to migrate completed notices.
+legacy_state_file =
+
+[disk_hardlinker]
+; Completion events only check whether maintenance is due. The jdupes scan
+; runs in a separate background process so downloads do not wait for it.
+; When updating an existing installation, copy this section into config.ini.
+enabled = true
+interval_days = 7
+; Example multi-drive staging and media library layout.
+; Unlisted directories under each mount are excluded.
+drives = R0, R1, R2, R3
+r0_paths = /mnt/R0/_staging, /mnt/R0/TV
+r1_paths = /mnt/R1/_staging, /mnt/R1/TV
+r2_paths = /mnt/R2/_staging, /mnt/R2/TV, /mnt/R2/Movies, /mnt/R2/Anime
+r3_paths = /mnt/R3/_staging, /mnt/R3/TV, /mnt/R3/Movies, /mnt/R3/Anime
+exclude_path_substrings = .Trash-1000, lost+found, .rsync-partial
+exclude_extensions = part,!qB,torrent,sfv
+; The qBittorrent hook runs as the Linux user running qBittorrent, not root,
+; and cannot prompt for sudo. Only enable if passwordless sudo is configured.
+sudo_noninteractive = false
+
+[state]
+directory = state
+
+[logging]
+directory = logs
+level = INFO
+max_bytes = 2000000
+backups = 3

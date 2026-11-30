@@ -1,0 +1,7 @@
+config.ini
+state/*
+!state/.gitkeep
+logs/*
+!logs/.gitkeep
+__pycache__/
+*.pyc
